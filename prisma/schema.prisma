@@ -1,0 +1,73 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String        @id @default(cuid())
+  name         String
+  email        String        @unique
+  passwordHash String
+  createdAt    DateTime      @default(now())
+  fields       Field[]
+  transactions Transaction[]
+  budgets      Budget[]
+}
+
+model Field {
+  id           String        @id @default(cuid())
+  name         String
+  ownerId      String
+  user         User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  area         Float
+  areaUnit     String        @default("ACRE")
+  crop         String
+  createdAt    DateTime      @default(now())
+  transactions Transaction[]
+  budgets      Budget[]
+  members      FieldMember[]
+}
+
+model Transaction {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fieldId     String?
+  field       Field?   @relation(fields: [fieldId], references: [id], onDelete: SetNull)
+  type        String   // "EXPENSE" | "INCOME"
+  category    String   // "SEEDS" | "FERTILIZER" | "LABOR" | "EQUIPMENT" | "PESTICIDE" | "IRRIGATION" | "TRANSPORT" | "OTHER"
+  amount      Float
+  crop        String
+  seasonType  String   // "KHARIF" | "RABI" | "ZAID"
+  seasonYear  Int
+  date        DateTime
+  note        String?
+  paidBy      String?
+  isUnusual   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
+
+model Budget {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fieldId    String?
+  field      Field?   @relation(fields: [fieldId], references: [id], onDelete: SetNull)
+  crop       String
+  category   String
+  seasonType String   // "KHARIF" | "RABI" | "ZAID"
+  seasonYear Int
+  amount     Float
+}
+
+model FieldMember {
+  id      String  @id @default(cuid())
+  fieldId String
+  field   Field   @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  name    String
+  email   String?
+}
